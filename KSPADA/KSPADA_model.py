@@ -141,9 +141,10 @@ class Attention(nn.Module):
 
         q, k, v = qkv[0], qkv[1], qkv[2]
 
+        # 在这里添加图信息
         q = q + latent_graph
         k = k + latent_graph
-
+        
         attn = (q @ k.transpose(-2, -1)) * self.scale
         attn = attn.softmax(dim=-1)
 

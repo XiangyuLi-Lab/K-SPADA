@@ -16,7 +16,6 @@ def aucell_manual(expression_matrix, gene_sets, auc_rank_threshold=0.05):
     for path_name, genes in gene_sets.items():
         selected_genes = [g.upper().replace(' ', '') for g in genes if g.upper().replace(' ', '') in all_genes]
         if len(selected_genes) == 0:
-            print(f"[Warning] No valid genes found for path {path_name}")
             auc_scores[path_name] = 0
             continue
 
@@ -32,7 +31,7 @@ def aucell_manual(expression_matrix, gene_sets, auc_rank_threshold=0.05):
     return auc_scores
 
 def calculatePathEnrichment(adata, path_data):
-    """Calculate pathway enrichment scores and store them in the AnnData object."""
+    """Calculate path enrichment scores and store them in the AnnData object."""
     expression_matrix = adata.X
     gene_names = adata.var_names.tolist()
     gene_names = [gene.upper().replace(' ', '') for gene in gene_names]
@@ -214,8 +213,8 @@ def read_adata(adata_input: AnnDataLike, copy: bool = True) -> ad.AnnData:
     return ad.read_h5ad(input_path)
 
 
-def default_pathway_file() -> Path:
-    """Return the packaged pathway file used by the CGraph path score step.
+def default_path_file() -> Path:
+    """Return the packaged path file used by the CGraph path score step.
 
     Returns:
         Path: KSPADA/resources/output_path4.txt.
@@ -223,28 +222,28 @@ def default_pathway_file() -> Path:
     return Path(__file__).resolve().parent / "resources" / "output_path4.txt"
 
 
-def read_pathway_data(pathway_file: Optional[Union[str, Path]] = None) -> dict:
-    """Read a tab-delimited pathway file into a pathway-to-genes dictionary.
+def read_path_data(path_file: Optional[Union[str, Path]] = None) -> dict:
+    """Read a tab-delimited path file into a path-to-genes dictionary.
 
     Args:
-        pathway_file: Optional pathway file. Defaults to packaged output_path4.txt.
+        path_file: Optional path file. Defaults to packaged output_path4.txt.
 
     Returns:
-        dict: Mapping from pathway name to gene list.
+        dict: Mapping from path name to gene list.
 
     Raises:
-        FileNotFoundError: If the pathway file is missing.
+        FileNotFoundError: If the path file is missing.
     """
-    resolved_pathway_file = Path(pathway_file).expanduser().resolve() if pathway_file else default_pathway_file()
-    if not resolved_pathway_file.exists():
-        raise FileNotFoundError(f"Pathway file does not exist: {resolved_pathway_file}")
-    pathway_data = {}
-    with resolved_pathway_file.open("r") as pathway_handle:
-        for line in pathway_handle:
+    resolved_path_file = Path(path_file).expanduser().resolve() if path_file else default_path_file()
+    if not resolved_path_file.exists():
+        raise FileNotFoundError(f"Path file does not exist: {resolved_path_file}")
+    path_data = {}
+    with resolved_path_file.open("r") as path_handle:
+        for line in path_handle:
             values = line.strip().split("\t")
             if len(values) >= 2:
-                pathway_data[values[0]] = values[1:]
-    return pathway_data
+                path_data[values[0]] = values[1:]
+    return path_data
 
 
 def densify_for_path_scores(adata_input: ad.AnnData) -> ad.AnnData:
@@ -264,23 +263,23 @@ def densify_for_path_scores(adata_input: ad.AnnData) -> ad.AnnData:
 
 def add_path_scores(
     adata_input: AnnDataLike,
-    pathway_file: Optional[Union[str, Path]] = None,
+    path_file: Optional[Union[str, Path]] = None,
     copy: bool = True,
 ) -> ad.AnnData:
-    """Calculate pathway enrichment scores and store them in adata.obsm['path_scores'].
+    """Calculate path enrichment scores and store them in adata.obsm['path_scores'].
 
     Args:
         adata_input: AnnData object or .h5ad path.
-        pathway_file: Optional pathway file. Defaults to packaged output_path4.txt.
+        path_file: Optional path file. Defaults to packaged output_path4.txt.
         copy: Whether to return a new object.
 
     Returns:
         AnnData: AnnData with obsm['path_scores'].
     """
     adata_object = read_adata(adata_input, copy=copy)
-    pathway_data = read_pathway_data(pathway_file)
+    path_data = read_path_data(path_file)
     path_score_adata = densify_for_path_scores(adata_object)
-    return calculatePathEnrichment(path_score_adata, pathway_data)
+    return calculatePathEnrichment(path_score_adata, path_data)
 
 
 def build_communication_graph(
@@ -289,7 +288,7 @@ def build_communication_graph(
     top_percent: float = 0.05,
     copy: bool = True,
 ) -> ad.AnnData:
-    """Build a communication graph from adata.obsm['path_scores'].
+    """Build a ligand-receptor-informed similarity graph from adata.obsm['path_scores'].
 
     Args:
         adata_input: AnnData object or .h5ad path with obsm['path_scores'].
@@ -357,17 +356,17 @@ def build_communication_graph(
 def prepare_query_cgraph(
     input_h5ad: Union[str, Path],
     output_h5ad: Union[str, Path],
-    pathway_file: Optional[Union[str, Path]] = None,
+    path_file: Optional[Union[str, Path]] = None,
     k: int = 6,
     top_percent: float = 0.05,
     force: bool = False,
 ) -> Path:
-    """Create a query h5ad with path_scores and communication_graph.
+    """Create a query h5ad with path_scores and a ligand-receptor-informed similarity graph.
 
     Args:
         input_h5ad: Input .h5ad path.
         output_h5ad: Output .h5ad path.
-        pathway_file: Optional pathway file for path scoring.
+        path_file: Optional path file for path scoring.
         k: Number of nearest neighbors.
         top_percent: Fraction of strongest edges retained.
         force: Overwrite output if it already exists.
@@ -382,7 +381,7 @@ def prepare_query_cgraph(
     if output_path.exists() and not force:
         return output_path
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    path_score_adata = add_path_scores(input_h5ad, pathway_file=pathway_file)
+    path_score_adata = add_path_scores(input_h5ad, path_file=path_file)
     graph_adata = build_communication_graph(path_score_adata, k=k, top_percent=top_percent, copy=False)
     graph_adata.write_h5ad(output_path)
     return output_path
@@ -397,7 +396,7 @@ def create_train_valid_cgraph(
     k: int = 6,
     force: bool = False,
 ) -> Path:
-    """Merge per-batch communication graphs into one train-valid CGraph h5ad.
+    """Merge per-batch ligand-receptor-informed similarity graphs into one train-valid CGraph h5ad.
 
     Args:
         train_batches: Batch IDs used for training.
@@ -405,7 +404,7 @@ def create_train_valid_cgraph(
         batch_file_prefix: Prefix before each batch ID, matching legacy CreateTrainData contract.
         train_adata_path: Full training AnnData path.
         output_prefix: Output prefix before _train_valid_CGraph_k_{k}.h5ad.
-        k: Communication graph k used in per-batch files.
+        k: Ligand-receptor-informed similarity graph k used in per-batch files.
         force: Overwrite output if it already exists.
 
     Returns:

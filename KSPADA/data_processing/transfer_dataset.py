@@ -85,7 +85,7 @@ def prepare_transfer_workflow(
         train_samples: Sample identifiers used for model fitting.
         validation_samples: Sample identifiers used during training validation.
         query_samples: Sample identifiers used for prediction.
-        communication_graph_neighbors: Neighbor count for communication graphs.
+        communication_graph_neighbors: Neighbor count for ligand-receptor-informed similarity graphs.
         pathway_file: Optional pathway definition file.
         force: Overwrite files that already exist.
 

@@ -72,7 +72,7 @@ def prepare_cross_dataset_workflow(
         train_samples: Reference sample identifiers used for training.
         validation_samples: Reference sample identifiers used for validation.
         query_samples: Query sample identifiers used for prediction.
-        communication_graph_neighbors: Neighbor count for communication graphs.
+        communication_graph_neighbors: Neighbor count for ligand-receptor-informed similarity graphs.
         force: Overwrite files that already exist.
 
     Returns:

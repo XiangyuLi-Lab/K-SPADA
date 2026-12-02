@@ -349,39 +349,23 @@ def get_nodes_to_duplicate(batches_celltype):
     return nodes_to_duplicate_all
 
 
-def oversample_graph(adata, edge_index_train, node_idx_train, edge_index_valid, node_idx_valid,
-                     coordinates_train, coordinates_valid, train_batch):
-    all_batch = adata.obs['batch'].unique().tolist()
+def oversample_graph(adata, edge_index_train, node_idx_train, coordinates_train, train_batch):
+    """Duplicate minority-class training nodes; leave validation data at its original size."""
     batches_train_celltype = []
     for i in range(len(train_batch)):
         batch_celltype = adata.obs.loc[adata.obs['batch'] == train_batch[i], 'Celltype']
         batches_train_celltype.append(batch_celltype)
 
-    valid_batch = list(set(all_batch).difference(set(train_batch)))
-    valid_batch.sort()
-    batches_valid_celltype = []
-    for i in range(len(valid_batch)):
-        batch_celltype = adata.obs.loc[adata.obs['batch'] == valid_batch[i], 'Celltype']
-        batches_valid_celltype.append(batch_celltype)
-
     nodes_to_duplicate_train = get_nodes_to_duplicate(batches_train_celltype)
-    nodes_to_duplicate_valid = get_nodes_to_duplicate(batches_valid_celltype)
     if len(nodes_to_duplicate_train) == 0:
         new_edge_index_train = edge_index_train
         new_node_idx_train = node_idx_train
     else:
         new_edge_index_train, new_node_idx_train = duplicate_nodes(edge_index_train, node_idx_train, nodes_to_duplicate_train)
-    if len(nodes_to_duplicate_valid) == 0:
-        new_edge_index_valid = edge_index_valid
-        new_node_idx_valid = node_idx_valid
-    else:
-        new_edge_index_valid, new_node_idx_valid = duplicate_nodes(edge_index_valid, node_idx_valid, nodes_to_duplicate_valid)
-
 
     coordinates_train = torch.cat([coordinates_train, coordinates_train[nodes_to_duplicate_train]], dim=0)
-    coordinates_valid = torch.cat([coordinates_valid, coordinates_valid[nodes_to_duplicate_valid]], dim=0)
 
-    return new_edge_index_train, new_node_idx_train, new_edge_index_valid, new_node_idx_valid, coordinates_train, coordinates_valid, nodes_to_duplicate_train, nodes_to_duplicate_valid
+    return new_edge_index_train, new_node_idx_train, coordinates_train, nodes_to_duplicate_train
 
 
 def enhanceGraph(edge_index_train, edge_index_valid, coordinates_train, coordinates_valid, batch_train, batch_valid):
@@ -436,7 +420,7 @@ def buildgraph(adata, train_batch, label_name='Celltype', batch_size=64, neighbo
     node_idx_train = torch.arange(coordinates_train.shape[0])
     node_idx_valid = torch.arange(coordinates_valid.shape[0])
 
-    edge_index_train, node_idx_train, edge_index_valid, node_idx_valid, coordinates_train, coordinates_valid, nodes_to_duplicate_train, nodes_to_duplicate_valid = oversample_graph(adata, edge_index_train, node_idx_train, edge_index_valid, node_idx_valid, coordinates_train, coordinates_valid, train_batch)
+    edge_index_train, node_idx_train, coordinates_train, nodes_to_duplicate_train = oversample_graph(adata, edge_index_train, node_idx_train, coordinates_train, train_batch)
 
     print("edge_index_train shape before merge:", edge_index_train.shape)
     print("edge_index_valid shape before merge:", edge_index_valid.shape)
@@ -469,7 +453,6 @@ def buildgraph(adata, train_batch, label_name='Celltype', batch_size=64, neighbo
     exp_gcn_valid = exp_gcn[~mask]
 
     exp_gcn_train = np.concatenate((exp_gcn_train, exp_gcn_train[nodes_to_duplicate_train]), axis=0)
-    exp_gcn_valid = np.concatenate((exp_gcn_valid, exp_gcn_valid[nodes_to_duplicate_valid]), axis=0)
 
     exp_gcn_train = torch.from_numpy(np.array(exp_gcn_train).astype(np.float32))
     exp_gcn_valid = torch.from_numpy(np.array(exp_gcn_valid).astype(np.float32))
@@ -483,7 +466,6 @@ def buildgraph(adata, train_batch, label_name='Celltype', batch_size=64, neighbo
     label_valid = label[~mask]
 
     label_train = np.concatenate((label_train, label_train[nodes_to_duplicate_train]), axis=0)
-    label_valid = np.concatenate((label_valid, label_valid[nodes_to_duplicate_valid]), axis=0)
 
     label_train = torch.from_numpy(np.array(label_train).astype(np.int64))
     label_valid = torch.from_numpy(np.array(label_valid).astype(np.int64))

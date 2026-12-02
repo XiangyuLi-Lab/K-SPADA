@@ -52,7 +52,7 @@ def mergeCGraph(adata, edge_index):
 
 
 def buildPreGraph(adata, batch, label_name='Celltype'):
-    """Build the full expression, spatial, and communication graph used for prediction."""
+    """Build the full expression, spatial, and ligand-receptor-informed similarity graph used for prediction."""
     neighbor = 6
     print('neighbor:', neighbor)
 

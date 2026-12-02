@@ -303,7 +303,7 @@ def prepare_data_workflow(
     batch_mapper: Optional[Callable[[object], object]] = None,
     target_sum: float = 1e4,
     cgraph_k: int = 6,
-    pathway_file: Optional[Union[str, Path]] = None,
+    path_file: Optional[Union[str, Path]] = None,
     train_output_name: str = "train_norm",
     query_output_name: str = "query_norm",
     force: bool = False,
@@ -324,8 +324,8 @@ def prepare_data_workflow(
         label_key: Source label column in obs.
         batch_mapper: Optional function used to convert raw batch values to model batch IDs.
         target_sum: Library-size target for scanpy normalize_total.
-        cgraph_k: K used to build communication graphs.
-        pathway_file: Optional pathway file. Defaults to packaged KSPADA/resources/output_path4.txt.
+        cgraph_k: K used to build ligand-receptor-informed similarity graphs.
+        path_file: Optional path file. Defaults to packaged KSPADA/resources/output_path4.txt.
         train_output_name: File prefix for normalized training data.
         query_output_name: File prefix for normalized query data.
         force: Overwrite existing files.
@@ -409,7 +409,7 @@ def prepare_data_workflow(
         graph_train_paths[batch_id] = prepare_query_cgraph(
             split_path,
             graph_output_path,
-            pathway_file=pathway_file,
+            path_file=path_file,
             k=cgraph_k,
             force=force,
         )
@@ -418,7 +418,7 @@ def prepare_data_workflow(
         graph_query_paths[batch_id] = prepare_query_cgraph(
             split_path,
             graph_output_path,
-            pathway_file=pathway_file,
+            path_file=path_file,
             k=cgraph_k,
             force=force,
         )
